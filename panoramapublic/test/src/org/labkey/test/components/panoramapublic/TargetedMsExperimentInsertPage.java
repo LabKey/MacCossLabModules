@@ -69,7 +69,7 @@ public class TargetedMsExperimentInsertPage extends InsertPage
 
     private void selectInput(Locator.XPathLocator inputsDiv, String text)
     {
-        click(inputsDiv);
+        waitAndClick(inputsDiv);
         if (text != null)
         {
             inputsDiv.findElement(getDriver()).sendKeys(text);
