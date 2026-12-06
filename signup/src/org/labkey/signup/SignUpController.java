@@ -630,8 +630,6 @@ public class SignUpController extends SpringActionController
                 return false;
             }
 
-            clearCaptcha();
-
             // Re-render the JSP with the CONFIRMATION_SENT message.
             signupForm.setNewSignUp(false);
             return false;
@@ -678,13 +676,11 @@ public class SignUpController extends SpringActionController
     }
 
     // On success returns null. On failure returns a user-facing error message.
-    // Does not clear the session attribute — callers clear it after the full operation
-    // succeeds so the user can retry with the same captcha if a later step fails.
+    // Consumes the captcha either way, so parallel posts can't reuse one solved image.
     // Logging matches LoginController's RegisterUserAction.
     private String verifyCaptcha(String submittedText, String emailForLogging)
     {
-        var session = getViewContext().getRequest().getSession(true);
-        String expected = (String) session.getAttribute(LabKeyKaptchaServlet.SESSION_KEY_VALUE);
+        String expected = LabKeyKaptchaServlet.consumeExpectedText(getViewContext().getRequestOrThrow().getSession(false));
         if (expected == null)
         {
             _log.info("Captcha not initialized for signup attempt");
@@ -696,11 +692,6 @@ public class SignUpController extends SpringActionController
             return "Verification text does not match, please retry.";
         }
         return null;
-    }
-
-    private void clearCaptcha()
-    {
-        getViewContext().getRequest().getSession(true).removeAttribute(LabKeyKaptchaServlet.SESSION_KEY_VALUE);
     }
 
     // Returns a parsed ValidEmail, or null if the address is invalid (errors populated).
@@ -1027,8 +1018,6 @@ public class SignUpController extends SpringActionController
                 response.put("error_message", List.of(sendEmailErrorMessage(getContainer())));
                 return response;
             }
-
-            clearCaptcha();
 
             response.put("status", "SUCCESS");
             return response;
