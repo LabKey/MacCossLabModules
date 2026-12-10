@@ -429,14 +429,16 @@ public class ExperimentAnnotationsManager
 
     public static void updatePxId(ExperimentAnnotations expAnnotations, String pxId)
     {
-        new SqlExecutor(PanoramaPublicManager.getSchema()).execute("UPDATE " + PanoramaPublicManager.getTableInfoExperimentAnnotations() +
-                        " SET pxId = ? WHERE Id = ?", pxId, expAnnotations.getId());
+        SQLFragment sql = SQLFragment.unsafe("UPDATE ").append(PanoramaPublicManager.getTableInfoExperimentAnnotations())
+                .unsafeAppend(" SET pxId = ? WHERE Id = ?", pxId, expAnnotations.getId());
+        new SqlExecutor(PanoramaPublicManager.getSchema()).execute(sql);
     }
 
     public static void updateDoi(ExperimentAnnotations expAnnotations)
     {
-        new SqlExecutor(PanoramaPublicManager.getSchema()).execute("UPDATE " + PanoramaPublicManager.getTableInfoExperimentAnnotations() +
-                " SET doi = ? WHERE Id = ?", expAnnotations.getDoi(), expAnnotations.getId());
+        SQLFragment sql = SQLFragment.unsafe("UPDATE ").append(PanoramaPublicManager.getTableInfoExperimentAnnotations())
+                .unsafeAppend(" SET doi = ? WHERE Id = ?", expAnnotations.getDoi(), expAnnotations.getId());
+        new SqlExecutor(PanoramaPublicManager.getSchema()).execute(sql);
     }
 
     public static boolean canSubmitExperiment(int expAnnotationsId, JournalSubmission journalSubmission)
