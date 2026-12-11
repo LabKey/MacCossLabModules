@@ -22,6 +22,7 @@ import org.labkey.api.data.Container;
 import org.labkey.api.data.DbSchema;
 import org.labkey.api.data.DbSchemaType;
 import org.labkey.api.data.SimpleFilter;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.Sort;
 import org.labkey.api.data.SqlExecutor;
 import org.labkey.api.data.Table;
@@ -160,8 +161,9 @@ public class LincsManager
 
     public void updatePipelineJobId(LincsPspJob job)
     {
-        new SqlExecutor(getSchema()).execute("UPDATE " + getTableInfoLincsPspJob() + " SET PipelineJobId=? WHERE Id = ? AND PipelineJobId IS NULL",
-                job.getPipelineJobId(), job.getId());
+        SQLFragment sql = SQLFragment.unsafe("UPDATE ").append(getTableInfoLincsPspJob())
+                .unsafeAppend(" SET PipelineJobId=? WHERE Id = ? AND PipelineJobId IS NULL", job.getPipelineJobId(), job.getId());
+        new SqlExecutor(getSchema()).execute(sql);
     }
 
     public LincsPspJob getLincsPspJobForRun(int runId, Container container)
