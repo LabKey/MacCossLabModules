@@ -17,10 +17,11 @@ package org.labkey.panoramapublic.bluesky;
 
 import org.jetbrains.annotations.NotNull;
 import org.labkey.api.util.ExceptionUtil;
+import org.labkey.api.util.HasHtmlString;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 
-public class BlueskyException extends Exception
+public class BlueskyException extends Exception implements HasHtmlString
 {
     private BlueskyResponse _response;
 
@@ -55,6 +56,7 @@ public class BlueskyException extends Exception
         _response = response;
     }
 
+    @Override
     public HtmlString getHtmlString()
     {
         if(_response != null)
@@ -73,7 +75,7 @@ public class BlueskyException extends Exception
                     .append("Exception: ")
                     .append(HtmlString.BR)
                     .append(ExceptionUtil.renderException(this))
-                    .append(HtmlString.unsafe("</div>"))
+                    .unsafeAppend("</div>")
                     .getHtmlString();
         }
         else
