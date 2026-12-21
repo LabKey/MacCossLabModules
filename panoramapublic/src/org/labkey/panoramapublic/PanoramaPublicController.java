@@ -4928,7 +4928,7 @@ public class PanoramaPublicController extends SpringActionController
                 pxInfo.setVersion(PxXmlManager.getNextVersion(js.getJournalExperimentId()));
                 writer.write(pxInfo);
 
-                return HtmlView.unsafe(summaryHtml.toString());
+                return new HtmlView(HtmlString.unsafe(summaryHtml.toString()));
             }
             else
             {
@@ -5231,7 +5231,7 @@ public class PanoramaPublicController extends SpringActionController
         {
             if(_exception != null)
             {
-                return new HtmlView(_exception.getHtmlString());
+                return new HtmlView(_exception);
             }
             else
             {
@@ -5654,7 +5654,7 @@ public class PanoramaPublicController extends SpringActionController
         {
             if(_exception != null)
             {
-                return new HtmlView(_exception.getHtmlString());
+                return new HtmlView(_exception);
             }
             else
             {
