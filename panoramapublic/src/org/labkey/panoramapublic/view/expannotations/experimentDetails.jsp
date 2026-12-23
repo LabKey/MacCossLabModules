@@ -109,7 +109,7 @@
             if (DataValidationManager.isValidationOutdated(validation, annot, getUser()))
             {
                 DOM.A(DOM.at(href, viewExptDetailsUrl.toRelativeURL()),
-                        DOM.SPAN(DOM.cl("labkey-error"), SPAN(DOM.at(style, "background-color: #FFF6D8;margin:2px;font-weight:bold;"), "PX validation is outdated")))
+                        DOM.SPAN(DOM.LK.errorClass(), SPAN(DOM.at(style, "background-color: #FFF6D8;margin:2px;font-weight:bold;"), "PX validation is outdated")))
                         .appendTo(status);
             }
             else

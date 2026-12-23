@@ -759,7 +759,7 @@ public class ExperimentAnnotationsTableInfo extends FilteredTable<PanoramaPublic
 
             DIV(
                 at(style, "font-size:11px"),
-                HtmlString.unsafe(PageFlowUtil.filter(getHelpText(), true, false))
+                HtmlString.of(getHelpText(), true)
             ).appendTo(out);
         }
 

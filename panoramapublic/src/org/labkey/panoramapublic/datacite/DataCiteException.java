@@ -17,10 +17,11 @@ package org.labkey.panoramapublic.datacite;
 
 import org.jetbrains.annotations.NotNull;
 import org.labkey.api.util.ExceptionUtil;
+import org.labkey.api.util.HasHtmlString;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 
-public class DataCiteException extends Exception
+public class DataCiteException extends Exception implements HasHtmlString
 {
     private DataCiteResponse _response;
 
@@ -40,6 +41,7 @@ public class DataCiteException extends Exception
         _response = response;
     }
 
+    @Override
     public HtmlString getHtmlString()
     {
         if(_response != null)

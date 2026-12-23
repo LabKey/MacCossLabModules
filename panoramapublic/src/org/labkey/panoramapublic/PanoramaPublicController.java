@@ -23,9 +23,9 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.validator.routines.EmailValidator;
 import org.apache.commons.validator.routines.UrlValidator;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.json.JSONObject;
-import org.jetbrains.annotations.NotNull;
 import org.labkey.api.action.ApiResponse;
 import org.labkey.api.action.ApiSimpleResponse;
 import org.labkey.api.action.ConfirmAction;
@@ -137,7 +137,29 @@ import org.labkey.api.util.Pair;
 import org.labkey.api.util.TestContext;
 import org.labkey.api.util.URLHelper;
 import org.labkey.api.util.logging.LogHelper;
-import org.labkey.api.view.*;
+import org.labkey.api.view.ActionURL;
+import org.labkey.api.view.AjaxCompletion;
+import org.labkey.api.view.DataView;
+import org.labkey.api.view.DetailsView;
+import org.labkey.api.view.HtmlView;
+import org.labkey.api.view.HttpView;
+import org.labkey.api.view.InsertView;
+import org.labkey.api.view.JspView;
+import org.labkey.api.view.NavTree;
+import org.labkey.api.view.NotFoundException;
+import org.labkey.api.view.Portal;
+import org.labkey.api.view.RedirectException;
+import org.labkey.api.view.ShortURLRecord;
+import org.labkey.api.view.ShortURLService;
+import org.labkey.api.view.UnauthorizedException;
+import org.labkey.api.view.UpdateView;
+import org.labkey.api.view.VBox;
+import org.labkey.api.view.ViewBackgroundInfo;
+import org.labkey.api.view.ViewContext;
+import org.labkey.api.view.ViewForm;
+import org.labkey.api.view.ViewServlet;
+import org.labkey.api.view.WebPartFactory;
+import org.labkey.api.view.WebPartView;
 import org.labkey.api.view.template.ClientDependency;
 import org.labkey.api.view.template.PageConfig;
 import org.labkey.api.wiki.WikiRendererType;
@@ -145,9 +167,9 @@ import org.labkey.api.wiki.WikiRenderingService;
 import org.labkey.api.writer.PrintWriters;
 import org.labkey.panoramapublic.bluesky.BlueskyApiClient;
 import org.labkey.panoramapublic.bluesky.BlueskyException;
-import org.labkey.panoramapublic.bluesky.BlueskySettingsManager;
 import org.labkey.panoramapublic.bluesky.BlueskyLinksManager;
 import org.labkey.panoramapublic.bluesky.BlueskySettings;
+import org.labkey.panoramapublic.bluesky.BlueskySettingsManager;
 import org.labkey.panoramapublic.bluesky.PanoramaPublicLogoAttachmentParent;
 import org.labkey.panoramapublic.bluesky.PanoramaPublicLogoManager;
 import org.labkey.panoramapublic.catalog.CatalogEntrySettings;
@@ -159,12 +181,6 @@ import org.labkey.panoramapublic.datacite.Doi;
 import org.labkey.panoramapublic.datacite.DoiMetadata;
 import org.labkey.panoramapublic.message.PrivateDataMessageScheduler;
 import org.labkey.panoramapublic.message.PrivateDataReminderSettings;
-import org.labkey.panoramapublic.ncbi.MockNcbiPublicationSearchService;
-import org.labkey.panoramapublic.ncbi.NcbiApiKeyCheck;
-import org.labkey.panoramapublic.ncbi.NcbiPublicationSearchService;
-import org.labkey.panoramapublic.ncbi.NcbiPublicationSearchServiceImpl;
-import org.labkey.panoramapublic.ncbi.PublicationMatch;
-import org.labkey.panoramapublic.ncbi.NcbiConstants.DB;
 import org.labkey.panoramapublic.model.CatalogEntry;
 import org.labkey.panoramapublic.model.DataLicense;
 import org.labkey.panoramapublic.model.DatasetStatus;
@@ -181,6 +197,12 @@ import org.labkey.panoramapublic.model.speclib.SpectralLibrary;
 import org.labkey.panoramapublic.model.validation.DataValidation;
 import org.labkey.panoramapublic.model.validation.PxStatus;
 import org.labkey.panoramapublic.model.validation.Status;
+import org.labkey.panoramapublic.ncbi.MockNcbiPublicationSearchService;
+import org.labkey.panoramapublic.ncbi.NcbiApiKeyCheck;
+import org.labkey.panoramapublic.ncbi.NcbiConstants.DB;
+import org.labkey.panoramapublic.ncbi.NcbiPublicationSearchService;
+import org.labkey.panoramapublic.ncbi.NcbiPublicationSearchServiceImpl;
+import org.labkey.panoramapublic.ncbi.PublicationMatch;
 import org.labkey.panoramapublic.pipeline.CopyExperimentPipelineJob;
 import org.labkey.panoramapublic.pipeline.PostPanoramaPublicMessageJob;
 import org.labkey.panoramapublic.pipeline.PrivateDataReminderJob;
@@ -256,7 +278,7 @@ import static org.labkey.api.targetedms.TargetedMSService.FolderType.Library;
 import static org.labkey.api.targetedms.TargetedMSService.FolderType.LibraryProtein;
 import static org.labkey.api.targetedms.TargetedMSService.RAW_FILES_DIR;
 import static org.labkey.api.targetedms.TargetedMSService.RAW_FILES_TAB;
-import static org.labkey.api.util.DOM.*;
+import static org.labkey.api.util.DOM.A;
 import static org.labkey.api.util.DOM.Attribute.action;
 import static org.labkey.api.util.DOM.Attribute.border;
 import static org.labkey.api.util.DOM.Attribute.checked;
@@ -271,15 +293,33 @@ import static org.labkey.api.util.DOM.Attribute.type;
 import static org.labkey.api.util.DOM.Attribute.valign;
 import static org.labkey.api.util.DOM.Attribute.value;
 import static org.labkey.api.util.DOM.Attribute.width;
+import static org.labkey.api.util.DOM.B;
+import static org.labkey.api.util.DOM.BR;
+import static org.labkey.api.util.DOM.DIV;
+import static org.labkey.api.util.DOM.EM;
+import static org.labkey.api.util.DOM.H3;
+import static org.labkey.api.util.DOM.IMG;
+import static org.labkey.api.util.DOM.INPUT;
+import static org.labkey.api.util.DOM.LI;
+import static org.labkey.api.util.DOM.LK;
 import static org.labkey.api.util.DOM.LK.ERRORS;
 import static org.labkey.api.util.DOM.LK.FORM;
+import static org.labkey.api.util.DOM.LK.errorClass;
+import static org.labkey.api.util.DOM.OL;
+import static org.labkey.api.util.DOM.Renderable;
+import static org.labkey.api.util.DOM.SPAN;
+import static org.labkey.api.util.DOM.STRONG;
+import static org.labkey.api.util.DOM.TABLE;
+import static org.labkey.api.util.DOM.TBODY;
+import static org.labkey.api.util.DOM.TD;
+import static org.labkey.api.util.DOM.TH;
+import static org.labkey.api.util.DOM.THEAD;
+import static org.labkey.api.util.DOM.TR;
+import static org.labkey.api.util.DOM.UL;
+import static org.labkey.api.util.DOM.at;
+import static org.labkey.api.util.DOM.cl;
 import static org.labkey.panoramapublic.ncbi.NcbiConstants.PUBMED_ID;
 
-/**
- * User: vsharma
- * Date: 8/5/2014
- * Time: 8:39 AM
- */
 public class PanoramaPublicController extends SpringActionController
 {
     private static final DefaultActionResolver _actionResolver = new DefaultActionResolver(PanoramaPublicController.class);
@@ -3705,7 +3745,7 @@ public class PanoramaPublicController extends SpringActionController
                 }
                 else
                 {
-                    view.addView(new HtmlView(DIV(cl("labkey-error"), "Could not find the latest data validation job")));
+                    view.addView(new HtmlView(DIV(errorClass(), "Could not find the latest data validation job")));
                 }
                 view.addView(new HtmlView(DIV(at(style, "margin:10px;"),
                         getRerunDataValidationButton(_experimentAnnotations, getContainer())
@@ -4928,7 +4968,7 @@ public class PanoramaPublicController extends SpringActionController
                 pxInfo.setVersion(PxXmlManager.getNextVersion(js.getJournalExperimentId()));
                 writer.write(pxInfo);
 
-                return HtmlView.unsafe(summaryHtml.toString());
+                return new HtmlView(HtmlString.unsafe(summaryHtml.toString()));
             }
             else
             {
@@ -5231,7 +5271,7 @@ public class PanoramaPublicController extends SpringActionController
         {
             if(_exception != null)
             {
-                return new HtmlView(_exception.getHtmlString());
+                return new HtmlView(_exception);
             }
             else
             {
@@ -5654,7 +5694,7 @@ public class PanoramaPublicController extends SpringActionController
         {
             if(_exception != null)
             {
-                return new HtmlView(_exception.getHtmlString());
+                return new HtmlView(_exception);
             }
             else
             {
@@ -6014,7 +6054,7 @@ public class PanoramaPublicController extends SpringActionController
             {
                 if(children.isEmpty())
                 {
-                   subfoldersView = new HtmlView(DIV(cl("labkey-error"),"Experiment is configured to include subfolders but no subfolders were found.",
+                   subfoldersView = new HtmlView(DIV(errorClass(),"Experiment is configured to include subfolders but no subfolders were found.",
                            BR(),
                            getExcludeSubfoldersButton(exptAnnotations).build()));
                 }
@@ -7972,14 +8012,14 @@ public class PanoramaPublicController extends SpringActionController
             Path libPath = specLib.getLibPath(getUser());
             if (libPath == null)
             {
-                view.addView(new HtmlView(DIV(cl("labkey-error"), "Library file is missing from the Skyline document")));
+                view.addView(new HtmlView(DIV(errorClass(), "Library file is missing from the Skyline document")));
             }
             else
             {
                 SpecLibReader reader = SpecLibReader.getReader(specLib);
                 if (reader == null)
                 {
-                    view.addView(new HtmlView(DIV(cl("labkey-error"), "Unsupported library. Could not read library source file names.")));
+                    view.addView(new HtmlView(DIV(errorClass(), "Unsupported library. Could not read library source file names.")));
                 }
                 else
                 {
@@ -7988,7 +8028,7 @@ public class PanoramaPublicController extends SpringActionController
                         List<LibSourceFile> libSourceFiles = reader.readLibSourceFiles(run, specLib);
                         if (libSourceFiles == null || libSourceFiles.isEmpty())
                         {
-                            view.addView(new HtmlView(DIV(cl("labkey-error"), "No library source file names were found.")));
+                            view.addView(new HtmlView(DIV(errorClass(), "No library source file names were found.")));
                         }
                         else
                         {
@@ -8012,7 +8052,7 @@ public class PanoramaPublicController extends SpringActionController
                     {
                         view.addView(new HtmlView(
                             DIV(DIV(
-                                cl("labkey-error"),
+                                errorClass(),
                                 "Error reading library source files."),
                                 DIV(ExceptionUtil.renderException(e))
                             ))
@@ -8955,7 +8995,7 @@ public class PanoramaPublicController extends SpringActionController
 
         private HtmlView getAssignedUnimodMatchesMessage()
         {
-            return new HtmlView(DIV(cl("labkey-error"),
+            return new HtmlView(DIV(errorClass(),
                     EM("Unimod Ids starting with ", STRONG("**"), " in the Unimod Match column were assigned based on the formula, "
                             + "modification site(s) and terminus in the modification definition.")));
         }

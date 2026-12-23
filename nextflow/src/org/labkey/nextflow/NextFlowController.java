@@ -41,7 +41,6 @@ import org.labkey.api.security.permissions.SiteAdminPermission;
 import org.labkey.api.util.ButtonBuilder;
 import org.labkey.api.util.DOM;
 import org.labkey.api.util.FileUtil;
-import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Path;
 import org.labkey.api.util.SelectBuilder;
@@ -289,7 +288,7 @@ public class NextFlowController extends SpringActionController
             List<FileLike> selectedFiles = o.getValidatedFiles(getContainer(), false);
             if (selectedFiles.isEmpty())
             {
-                return new HtmlView(HtmlString.of("Couldn't find input file(s)"));
+                return HtmlView.of("Couldn't find input file(s)");
             }
             // NextFlow operates on the full directory so show the list to the user, regardless of what they selected
             // from the file listing
@@ -298,7 +297,7 @@ public class NextFlowController extends SpringActionController
             List<FileLike> inputFiles = inputDir.getChildren().stream().filter(new PipelineProvider.FileTypesEntryFilter(NextFlowProtocol.INPUT_TYPES)).toList();
             if (inputFiles.isEmpty())
             {
-                return new HtmlView(HtmlString.of("Couldn't find input file(s)"));
+                return HtmlView.of("Couldn't find input file(s)");
             }
 
             NextFlowConfiguration config = NextFlowManager.get().getConfiguration();
@@ -323,7 +322,7 @@ public class NextFlowController extends SpringActionController
                     }
                 }
             }
-            return new HtmlView(HtmlString.of("Couldn't find NextFlow config file(s)"));
+            return HtmlView.of("Couldn't find NextFlow config file(s)");
         }
 
         @Override
