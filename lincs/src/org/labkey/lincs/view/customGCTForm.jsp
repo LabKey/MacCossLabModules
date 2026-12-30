@@ -67,7 +67,9 @@
         // Create a row for each annotation
         var targetRow = document.getElementById("annotationList");
         var advancedTargetRow = document.getElementById("annotationListAdvanced");
-        <%for(LincsController.SelectedAnnotation annot : annotations) { %>
+        <% int rowIndex = 0;
+        for(LincsController.SelectedAnnotation annot : annotations) {
+            String idPrefix = "annotation_" + rowIndex++; %>
 
             var newRow = document.createElement("tr");
             newRow.className = <%=q(annot.isAdvanced() ? "advanced" : "required")%>;
@@ -76,13 +78,13 @@
             td1.className = 'inputCell';
             td2.className = 'inputCell';
 
-            var td1InnerHtml = '<span class="heading">' + <%=q(annot.getDisplayName())%>;
-            var td2InnerHtml = '<div class="input" id="' + <%=q(annot.getName())%> + '_combo_input" ></div>' +
-                               '<div id="' + <%=q(annot.getName())%> + '_combo_selected" class="selected"></div>';
+            var heading = document.createElement('span');
+            heading.className = 'heading';
+            heading.textContent = <%=q(annot.getDisplayName())%>;
+            td1.appendChild(heading);
 
-            td1.innerHTML = td1InnerHtml;
-            td2.innerHTML = td2InnerHtml;
-
+            td2.innerHTML = '<div class="input" id="<%=h(idPrefix)%>_combo_input"></div>' +
+                            '<div id="<%=h(idPrefix)%>_combo_selected" class="selected"></div>';
 
             <%if(annot.isAdvanced()) { %>
                 advancedTargetRow.parentNode.insertBefore(newRow, advancedTargetRow.nextSibling);
@@ -104,7 +106,10 @@
             ]
         });
 
-        <%for(LincsController.SelectedAnnotation annot : annotations) { %>
+        <% int comboIndex = 0;
+        for(LincsController.SelectedAnnotation annot : annotations) {
+            // Ext writes component ids into its markup unencoded, so don't build them from the annotation name
+            String idPrefix = "annotation_" + comboIndex++; %>
             var storeData = [];
             <%for (String value: annot.getSortedValues()) { %>
                 storeData.push({'DisplayName': <%=q(value)%>,
@@ -116,8 +121,8 @@
                 data : storeData
             });
 
-            var div_id = <%=q(annot.getName())%> +"_combo_input";
-            var combo_id = <%=q(annot.getName())%> +"_combo";
+            var div_id = <%=q(idPrefix + "_combo_input")%>;
+            var combo_id = <%=q(idPrefix + "_combo")%>;
             var multiCombo = Ext4.create('Ext.form.field.ComboBox', {
                 fieldLabel: '',
                 renderTo: div_id,
@@ -129,6 +134,11 @@
                 labelWidth: 130,
                 store: store,
                 queryMode: 'local',
+                listConfig: {
+                    getInnerTpl: function(displayField) {
+                        return '{' + displayField + ':htmlEncode}';
+                    }
+                },
                 listeners:{
                     scope: this,
                     'change': onChange

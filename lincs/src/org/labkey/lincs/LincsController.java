@@ -64,7 +64,6 @@ import org.labkey.api.security.User;
 import org.labkey.api.security.permissions.AdminPermission;
 import org.labkey.api.security.permissions.ReadPermission;
 import org.labkey.api.targetedms.ITargetedMSRun;
-import org.labkey.api.targetedms.SkylineAnnotation;
 import org.labkey.api.targetedms.TargetedMSService;
 import org.labkey.api.util.DOM;
 import org.labkey.api.util.FileUtil;
@@ -809,8 +808,6 @@ public class LincsController extends SpringActionController
             return Collections.emptyList();
         }
 
-        List<? extends SkylineAnnotation> skyAnnotations = service.getReplicateAnnotations(container);
-
         List<LincsAnnotation> lincsAnnotations = LincsManager.get().getReplicateAnnotations(user, container);
         Map<String, LincsAnnotation> lincsAnnotationMap = new HashMap<>(lincsAnnotations.size());
         for(LincsAnnotation annotation: lincsAnnotations)
@@ -819,8 +816,7 @@ public class LincsController extends SpringActionController
         }
 
         Map<String, SelectedAnnotation> annotationMap = new HashMap<>();
-        for(SkylineAnnotation sAnnot : skyAnnotations)
-        {
+        service.forEachReplicateAnnotation(container, sAnnot -> {
             String name = sAnnot.getName();
             SelectedAnnotation annot = annotationMap.get(name);
             if(annot == null)
@@ -832,14 +828,14 @@ public class LincsController extends SpringActionController
                 }
                 else if (lAnnot.isIgnored())
                 {
-                    continue;
+                    return;
                 }
                 annot = new SelectedAnnotation(lAnnot);
                 annotationMap.put(name, annot);
             }
 
             annot.addValue(sAnnot.getValue());
-        }
+        });
 
         ArrayList<SelectedAnnotation> annotations = new ArrayList<>(annotationMap.values());
         annotations.sort(Comparator.comparing(SelectedAnnotation::getName));
