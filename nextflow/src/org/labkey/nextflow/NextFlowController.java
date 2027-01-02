@@ -216,11 +216,11 @@ public class NextFlowController extends SpringActionController
 
                 return new HtmlView("Enable or Disable NextFlow",
                         FORM(at(method, "POST"),
-                                DIV(INPUT(at(type, "radio", name, "enabled", value, Boolean.TRUE.toString(), (status == Boolean.TRUE ? checked : null), null)),
+                                DIV(INPUT(at(type, "radio", name, "enabled", value, Boolean.TRUE.toString()).at(status == Boolean.TRUE, checked, true)),
                                         "Enabled"),
-                                DIV(INPUT(at(type, "radio", name, "enabled", value, Boolean.FALSE.toString(), (status == Boolean.FALSE ? checked : null), null)),
+                                DIV(INPUT(at(type, "radio", name, "enabled", value, Boolean.FALSE.toString()).at(status == Boolean.FALSE, checked, true)),
                                         "Disabled"),
-                                DIV(INPUT(at(type, "radio", name, "enabled", value, "", (status == null ? checked : null), null)),
+                                DIV(INPUT(at(type, "radio", name, "enabled", value, "").at(status == null, checked, true)),
                                         getContainer().isRoot() ?
                                                 "Unset" :
                                                 "Inherited from " + getContainer().getParent().getPath() + " (currently " + (NextFlowManager.get().isEnabled(getContainer().getParent()) ? "enabled" : "disabled") + ")"),
